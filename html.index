@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoVision - Infrastructure & Disaster Planning Platform</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Top Header with Search and Branding -->
+    <header class="top-header">
+        <div class="header-left">
+            <div class="search-container">
+                <span class="search-icon">🔍</span>
+                <input 
+                    type="text" 
+                    id="globalSearch" 
+                    class="search-input" 
+                    placeholder="Search locations, infrastructure, hazards..."
+                    autocomplete="off"
+                >
+                <div id="searchSuggestions" class="search-suggestions"></div>
+            </div>
+        </div>
+        
+        <div class="header-center">
+            <h1 class="brand-title" onclick="resetToHome()">GEOVISION</h1>
+            <p class="brand-subtitle">Infrastructure & Disaster Planning Platform</p>
+        </div>
+        
+        <div class="header-right">
+            <button class="header-btn" id="toggleDimensionBtn" onclick="toggleMapDimension()">
+                <span class="btn-icon">🗺️</span>
+                <span id="dimensionText">3D View</span>
+            </button>
+            <button class="header-btn" id="toggleHazardBtn" onclick="toggleHazardOverlay()">
+                <span class="btn-icon">⚠️</span>
+                <span>Hazards</span>
+            </button>
+            <button class="header-btn" id="weatherBtn" onclick="showWeatherPanel()">
+                <span class="btn-icon">🌤️</span>
+                <span>Weather</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Left Panel - Map View -->
+        <section class="map-section">
+            <!-- Map Container -->
+            <div id="map" class="map-container"></div>
+            
+            <!-- 3D View Overlay -->
+            <div id="threeDView" class="three-d-overlay hidden">
+                <canvas id="threeDCanvas"></canvas>
+                <div class="three-d-controls">
+                    <button onclick="rotate3DView('left')">◄</button>
+                    <button onclick="rotate3DView('right')">►</button>
+                    <button onclick="rotate3DView('up')">▲</button>
+                    <button onclick="rotate3DView('down')">▼</button>
+                    <button onclick="reset3DView()">Reset</button>
+                </div>
+            </div>
+
+            <!-- Map Control Panel -->
+            <div class="map-controls-panel">
+                <div class="control-header">
+                    <h3>Map Controls</h3>
+                    <button class="minimize-btn" onclick="toggleControlPanel()">−</button>
+                </div>
+                
+                <div class="control-content">
+                    <div class="control-group">
+                        <label class="control-label">
+                            <input type="checkbox" id="enableHazards" checked onchange="updateHazardDisplay()">
+                            <span>Enable Hazard Overlays</span>
+                        </label>
+                    </div>
+
+                    <div class="hazard-legend">
+                        <h4>Risk Levels</h4>
+                        <div class="legend-item">
+                            <span class="legend-color dangerous"></span>
+                            <span>Dangerous - High Risk</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color moderate"></span>
+                            <span>Moderate - Monitor</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color good"></span>
+                            <span>Good - Low Risk</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <h4>Layer Toggles</h4>
+                        <label><input type="checkbox" id="showBuildings" checked onchange="toggleLayer('buildings')"> 3D Buildings</label>
+                        <label><input type="checkbox" id="showInfrastructure" checked onchange="toggleLayer('infrastructure')"> Infrastructure</label>
+                        <label><input type="checkbox" id="showVolcanoes" checked onchange="toggleLayer('volcanoes')"> Volcanoes</label>
+                        <label><input type="checkbox" id="showFaultLines" checked onchange="toggleLayer('faults')"> Fault Lines</label>
+                        <label><input type="checkbox" id="showFloodZones" checked onchange="toggleLayer('floods')"> Flood Zones</label>
+                    </div>
+
+                    <div class="zoom-controls">
+                        <button onclick="zoomIn()">+</button>
+                        <button onclick="zoomOut()">−</button>
+                        <button onclick="centerMap()">⊙</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Monitoring Indicator -->
+            <div class="live-indicator">
+                <span class="live-dot"></span>
+                <span>Live Monitoring</span>
+            </div>
+
+            <!-- Hazard Hotspot Markers -->
+            <div id="hotspotMarkers" class="hotspot-markers"></div>
+        </section>
+
+        <!-- Right Panel - Data & AI -->
+        <aside class="right-panel">
+            <!-- Location Data Panel -->
+            <div class="data-panel" id="dataPanel">
+                <div class="panel-header">
+                    <div class="panel-title-section">
+                        <h2 id="locationTitle">Select a Location</h2>
+                        <span id="locationBadge" class="status-badge hidden">Active</span>
+                    </div>
+                    <button class="close-panel-btn" onclick="closeDataPanel()">✕</button>
+                </div>
+
+                <div class="panel-content" id="dataPanelContent">
+                    <div class="empty-state">
+                        <span class="empty-icon">📍</span>
+                        <p>Click on the map or search for a location to view detailed information</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Vision Chat Panel -->
+            <div class="ai-panel">
+                <div class="ai-header">
+                    <div class="ai-branding">
+                        <span class="ai-avatar">🤖</span>
+                        <div class="ai-info">
+                            <h3>AI VISION</h3>
+                            <span class="ai-status">Online • Ready to assist</span>
+                        </div>
+                    </div>
+                    <button class="ai-settings-btn" onclick="openAISettings()">⚙️</button>
+                </div>
+
+                <div class="chat-container" id="chatContainer">
+                    <div class="chat-welcome">
+                        <div class="welcome-icon">👋</div>
+                        <h4>Hi, I am AI VISION.</h4>
+                        <p>What would you like to know?</p>
+                        
+                        <div class="quick-actions">
+                            <button class="quick-action-btn" onclick="askAI('How many people live in Camarines Norte?')">
+                                👥 Population Info
+                            </button>
+                            <button class="quick-action-btn" onclick="askAI('What are the flood risks in this area?')">
+                                🌊 Flood Risks
+                            </button>
+                            <button class="quick-action-btn" onclick="askAI('Show nearest active volcanoes')">
+                                🌋 Volcano Data
+                            </button>
+                            <button class="quick-action-btn" onclick="askAI('What is the safest evacuation route?')">
+                                🚨 Evacuation Routes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-section">
+                    <div class="input-toolbar">
+                        <button class="tool-btn" onclick="uploadImageToAI()" title="Upload Image">
+                            📷
+                        </button>
+                        <button class="tool-btn" onclick="shareLocation()" title="Share Location">
+                            📍
+                        </button>
+                        <button class="tool-btn" onclick="requestWeather()" title="Get Weather">
+                            ☀️
+                        </button>
+                    </div>
+                    <div class="input-container">
+                        <input 
+                            type="text" 
+                            id="aiInput" 
+                            class="ai-input" 
+                            placeholder="Ask anything about infrastructure, hazards, or solutions..."
+                            onkeypress="handleAIInputKeypress(event)"
+                        >
+                        <button class="send-btn" onclick="sendAIMessage()">
+                            <span class="send-icon">➤</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Alert System -->
+    <div id="alertSystem" class="alert-system"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loader-container">
+            <div class="loader"></div>
+            <p class="loading-text">Loading GeoVision...</p>
+        </div>
+    </div>
+
+    <!-- Weather Panel Modal -->
+    <div id="weatherModal" class="modal hidden">
+        <div class="modal-content weather-modal">
+            <div class="modal-header">
+                <h3>Weather Forecast & Tracking</h3>
+                <button class="modal-close" onclick="closeWeatherPanel()">✕</button>
+            </div>
+            <div class="modal-body" id="weatherContent">
+                <div class="weather-loading">Loading weather data...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D Model Viewer Modal -->
+    <div id="modelViewer" class="modal hidden">
+        <div class="modal-content model-viewer-modal">
+            <div class="modal-header">
+                <h3>3D Architectural Solution</h3>
+                <button class="modal-close" onclick="closeModelViewer()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="modelCanvas" class="model-canvas"></div>
+                <div class="model-info" id="modelInfo"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
